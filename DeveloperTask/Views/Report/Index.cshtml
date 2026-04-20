@@ -1,0 +1,136 @@
+﻿@{
+    ViewData["Title"] = "Employee Report";
+}
+
+<div class="container mt-4">
+
+    <div class="card shadow-lg rounded-3">
+
+         
+        <div class="card-header text-white" >
+            <h5 class="mb-0" style="color: black;">Employee Report</h5>
+        </div>
+
+        
+        <div class="card-body">
+
+            <div class="row g-3 align-items-end">
+
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">From Date</label>
+                    <input type="date" id="fromDate" class="form-control" />
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">To Date</label>
+                    <input type="date" id="toDate" class="form-control" />
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Gender</label>
+                    <select id="gender" class="form-select">
+                        <option value="">All</option>
+                        <option>Male</option>
+                        <option>Female</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <button class="btn btn-success w-100" onclick="loadData()">
+                        🔍 Search
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+        
+        <div class="table-responsive p-3">
+
+            <table class="table table-striped table-hover align-middle">
+
+                <thead class="table-dark text-center">
+                    <tr>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>DOB</th>
+                        <th>Age / Gender</th>
+                        <th>Contact</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="reportBody" class="text-center">
+                    <tr>
+                        <td colspan="6" class="text-muted">Loading data...</td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        function loadData() {
+
+            let fromDate = $("#fromDate").val();
+            let toDate = $("#toDate").val();
+            let gender = $("#gender").val();
+
+            let params = {};
+
+            if (fromDate !== "") params.fromDate = fromDate;
+            if (toDate !== "") params.toDate = toDate;
+            if (gender !== "") params.gender = gender;
+
+            $.ajax({
+                url: '/api/EmployeeApi',
+                type: 'GET',
+                data: params,
+                success: function (data) {
+
+                    let html = "";
+
+                    if (data.length === 0) {
+                        html = `<tr><td colspan="6">No Data Found</td></tr>`;
+                    } else {
+                        data.forEach(x => {
+                            html += `
+                                <tr>
+                                    <td>${x.employeeCode}</td>
+                                    <td>${x.name}</td>
+                                    <td>${x.dob ? x.dob.split('T')[0] : ''}</td>
+                                    <td>${x.age} / ${x.gender}</td>
+                                    <td>${x.contactNo}</td>
+                                    <td>
+                                        <a href="/Employee/Edit/${x.id}?returnUrl=/Report/Index"
+                                        class="btn btn-warning btn-sm">
+                                        Edit
+                                        </a>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                    }
+
+                    $("#reportBody").html(html);
+                },
+                error: function (err) {
+                    console.log("ERROR:", err);
+                    alert("Something went wrong. Check console.");
+                }
+            });
+        }
+
+        $(document).ready(function () {
+            loadData();
+        });
+
+    </script>
+}

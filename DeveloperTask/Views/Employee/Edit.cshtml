@@ -1,0 +1,212 @@
+﻿@model EmployeeTask.Models.Employee
+
+@{
+    ViewData["Title"] = "Edit Employee";
+}
+
+<div class="container mt-4">
+
+    <div class="card shadow-lg rounded-3">
+
+        <!-- Header -->
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0">✏️ Edit Employee</h5>
+        </div>
+      
+        <div class="card-body">
+
+            <form asp-action="Edit" method="post" enctype="multipart/form-data">
+
+                <!-- Hidden ID -->
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+                <div asp-validation-summary="All" class="alert alert-danger"></div>
+
+                <div class="row g-3">
+
+                    <!-- First Name -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">
+                            First Name <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="FirstName" class="form-control" />
+                        <span asp-validation-for="FirstName" class="text-danger"></span>
+                    </div>
+
+                    <!-- Middle Name -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Middle Name</label>
+                        <input asp-for="MiddleName" class="form-control" />
+                    </div>
+
+                    <!-- Last Name -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Last Name</label>
+                        <input asp-for="LastName" class="form-control" />
+                    </div>
+
+                    <!-- DOB -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">
+                            DOB <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="DOB" type="date" class="form-control" id="dob" />
+                        <span asp-validation-for="DOB" class="text-danger"></span>
+                    </div>
+
+                    <!-- Age -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Age</label>
+                        <input asp-for="Age" id="age" class="form-control bg-light" readonly />
+                    </div>
+
+                    <!-- Gender -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Gender</label>
+                        <select asp-for="Gender" class="form-select">
+                            <option value="">--Select--</option>
+                            <option>Male</option>
+                            <option>Female</option>
+                        </select>
+                    </div>
+
+                    <!-- Contact -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">
+                            Contact No <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="ContactNo" class="form-control" maxlength="10" />
+                        <span asp-validation-for="ContactNo" class="text-danger"></span>
+                    </div>
+
+                    <!-- Email -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Email</label>
+                        <input asp-for="Email" class="form-control" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+
+                    <!-- Current Photo -->
+                    <div class="col-md-4 text-center">
+                        <label class="form-label fw-bold d-block">Current Photo</label>
+
+                        @if (!string.IsNullOrEmpty(Model.PhotoPath))
+                        {
+                            <img src="~/uploads/@Model.PhotoPath"
+                                 class="img-thumbnail"
+                                 style="height:100px;width:100px;" />
+                        }
+                        else
+                        {
+                            <p class="text-muted">No Image</p>
+                        }
+                    </div>
+
+                    <!-- Upload Photo -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Change Photo</label>
+                        <input type="file" name="photo" id="photo"
+                               class="form-control" accept=".jpg,.jpeg,.png" />
+                        <small class="text-muted">Only JPG/PNG (Max 500 KB)</small>
+                        <span id="photoError" class="text-danger"></span>
+                    </div>
+
+                </div>
+
+                <!-- Buttons -->
+                <div class="mt-4 text-end">
+                    <button type="submit" class="btn btn-primary px-4">
+                        💾 Update
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary px-4">
+                        Cancel
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        $(document).ready(function () {
+
+            function calculateAge() {
+                let dobVal = $("#dob").val();
+                if (!dobVal) return;
+
+                let dob = new Date(dobVal);
+                let today = new Date();
+
+                let age = today.getFullYear() - dob.getFullYear();
+                let m = today.getMonth() - dob.getMonth();
+
+                if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+                    age--;
+                }
+
+                $("#age").val(age);
+            }
+
+            calculateAge();
+
+            $("#dob").change(function () {
+
+                let dob = new Date($(this).val());
+                let today = new Date();
+
+                if (dob > today) {
+                    alert("Future date not allowed");
+                    $(this).val("");
+                    return;
+                }
+
+                calculateAge();
+
+                if ($("#age").val() < 18) {
+                    alert("Age must be 18+");
+                    $(this).val("");
+                    $("#age").val("");
+                }
+            });
+
+            // only numbers
+            $("#ContactNo").keypress(function (e) {
+                if (e.which < 48 || e.which > 57) {
+                    e.preventDefault();
+                }
+            });
+
+            // photo validation
+            $("#photo").change(function () {
+
+                let file = this.files[0];
+                let error = $("#photoError");
+
+                error.text("");
+
+                if (!file) return;
+
+                let allowed = ["image/jpeg", "image/png"];
+
+                if (!allowed.includes(file.type)) {
+                    error.text("Only JPG/PNG allowed");
+                    this.value = "";
+                    return;
+                }
+
+                if (file.size > 500 * 1024) {
+                    error.text("Max size 500 KB");
+                    this.value = "";
+                }
+            });
+
+        });
+    </script>
+}
